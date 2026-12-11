@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Хроники Мистик-Фоллс</title>
+<style>
+  :root {
+    --bg: #0b090e;
+    --card: #15121c;
+    --gold: #c9a35e;
+    --gold-dim: rgba(201, 163, 94, 0.35);
+    --blood: #a8182b;
+    --text: #e8e1d5;
+    --muted: #9e9485;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 50% 15%, #1d1526 0%, var(--bg) 80%);
+    color: var(--text);
+    font-family: Georgia, 'Times New Roman', serif;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    justify-content: space-between;
+  }
+  .hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--gold-dim);
+    padding-bottom: 12px;
+    color: var(--gold);
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+  .stat-pill {
+    background: rgba(201, 163, 94, 0.08);
+    border: 1px solid var(--gold-dim);
+    padding: 5px 10px;
+    border-radius: 20px;
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(26, 21, 35, 0.95) 0%, rgba(16, 13, 22, 0.98) 100%);
+    border: 1px solid var(--gold-dim);
+    border-radius: 14px;
+    padding: 20px;
+    margin: 18px 0;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+    position: relative;
+  }
+  .tag {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  h2 {
+    color: var(--gold);
+    margin: 0 0 12px;
+    font-size: 22px;
+    font-weight: normal;
+    letter-spacing: 0.5px;
+  }
+  p {
+    line-height: 1.65;
+    margin: 0;
+    font-size: 15.5px;
+  }
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+  .btn {
+    width: 100%;
+    background: linear-gradient(90deg, #1f1929 0%, #120e17 100%);
+    border: 1px solid var(--gold-dim);
+    color: var(--text);
+    padding: 14px 16px;
+    border-radius: 10px;
+    text-align: left;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 14.5px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s ease;
+  }
+  .btn.blood {
+    border-color: var(--blood);
+    background: linear-gradient(90deg, #380d16 0%, #160a0e 100%);
+  }
+  .btn:active {
+    transform: scale(0.98);
+    border-color: var(--gold);
+  }
+</style>
+</head>
+<body>
+
+<div class="hud">
+  <span class="stat-pill">Человечность: <b id="hum">75</b>%</span>
+  <span class="stat-pill">Сила / Жажда: <b id="pwr">60</b>%</span>
+</div>
+
+<div class="card">
+  <div class="tag" id="chapter">Глава I</div>
+  <h2 id="title"></h2>
+  <p id="text"></p>
+</div>
+
+<div class="choices" id="choices"></div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+if (tg) {
+  tg.expand();
+  tg.ready();
+}
+
+let st = { hum: 75, pwr: 60 };
+
+const scenes = {
+  start: {
+    chap: "Пролог • Ночной туман",
+    t: "Бар «Мистик Гриль»",
+    p: "Деймон Сальваторе лениво крутит стакан с бурбоном и смотрит прямо на тебя: «Новое лицо в Мистик-Фоллс. Кто ты — наивный турист, охотник или чья-то добыча?»",
+    c: [
+      { txt: "Ответить спокойно и не выдавать себя (+5 Человечность)", hum: 5, pwr: 0, next: "cemetery" },
+      { txt: "Внушить бармену выдать тайну братьев (-15 Силы)", blood: true, hum: -5, pwr: -15, next: "secret" }
+    ]
+  },
+  secret: {
+    chap: "Глава I • Шёпот в тени",
+    t: "Тайна Древних",
+    p: "Бармен пустым взглядом смотрит сквозь тебя и шепчет: «Они ищут кинжал из белого дуба. В город возвращается Клаус». Пора проверить старое кладбище.",
+    c: [
+      { txt: "Отправиться на кладбище сквозь туман", hum: 0, pwr: 0, next: "cemetery" }
+    ]
+  },
+  cemetery: {
+    chap: "Глава I • Полночь",
+    t: "Склеп Локвудов",
+    p: "Бонни Беннет из последних сил удерживает магический барьер у входа в склеп, а рядом на траве лежит раненый горожанин. Из темноты доносится рычание.",
+    c: [
+      { txt: "Помочь Бонни удержать барьер и спасти человека (+10 Человечность)", hum: 10, pwr: -10, next: "end" },
+      { txt: "Поддаться жажде и поглотить силу склепа (-20 Человечность)", blood: true, hum: -20, pwr: 30, next: "end" }
+    ]
+  },
+  end: {
+    chap: "Финал Главы I",
+    t: "Письмо с печатью «М»",
+    p: "На пороге дома тебя ждёт конверт из чёрной бумаги с сургучной печатью: «Мистик-Фоллс тесен для новых игроков. Выбирай сторону до полнолуния. — К.»",
+    c: [
+      { txt: "Пройти заново и выбрать другой путь", hum: 0, pwr: 0, reset: true }
+    ]
+  }
+};
+
+function go(id) {
+  if (tg && tg.HapticFeedback) {
+    tg.HapticFeedback.impactOccurred('light');
+  }
+  const s = scenes[id];
+  document.getElementById('chapter').innerText = s.chap;
+  document.getElementById('title').innerText = s.t;
+  document.getElementById('text').innerText = s.p;
+  document.getElementById('hum').innerText = st.hum;
+  document.getElementById('pwr').innerText = st.pwr;
+
+  const box = document.getElementById('choices');
+  box.innerHTML = '';
+  s.c.forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'btn' + (b.blood ? ' blood' : '');
+    btn.innerText = b.txt;
+    btn.onclick = () => {
+      if (b.reset) {
+        st = { hum: 75, pwr: 60 };
+        return go('start');
+      }
+      st.hum = Math.min(100, Math.max(0, st.hum + b.hum));
+      st.pwr = Math.min(100, Math.max(0, st.pwr + b.pwr));
+      go(b.next);
+    };
+    box.appendChild(btn);
+  });
+}
+
+go('start');
+</script>
+</body>
+</html>
